@@ -16,7 +16,8 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private static final int PICK_FOLDER = 1001;
     private WebView webView;
-    private Uri folderUri;
+    private DocumentFile rootFolder;
+    private DocumentFile currentFolder;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -25,18 +26,24 @@ public class MainActivity extends Activity {
         webView = new WebView(this);
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
-        webView.addJavascriptInterface(new AndroidBridge(), "Android");
+        webView.addJavascriptInterface(new Bridge(), "Android");
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
         setContentView(webView);
 
-        folderUri = Uri.parse(getPreferences(0)
-            .getString("folder_uri", ""));
+        String saved = getPreferences(0)
+            .getString("folder_uri", "");
+
+        if (!saved.isEmpty()) {
+            Uri uri = Uri.parse(saved);
+            rootFolder = DocumentFile.fromTreeUri(this, uri);
+            currentFolder = rootFolder;
+        }
 
         webView.loadUrl("file:///android_asset/index.html");
     }
 
-    private class AndroidBridge {
+    private class Bridge {
         @JavascriptInterface
         public void chooseFolder() {
             runOnUiThread(() -> {
@@ -48,32 +55,63 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void listFiles() {
+            runOnUiThread(() -> sendFiles());
+        }
+
+        @JavascriptInterface
+        public void navigateFolder(String name) {
             runOnUiThread(() -> {
-                JSONArray result = new JSONArray();
+                if (currentFolder == null) return;
+                DocumentFile child = currentFolder.findFile(name);
+                if (child != null && child.isDirectory()) {
+                    currentFolder = child;
+                    sendFiles();
+                }
+            });
+        }
 
-                if (folderUri != null &&
-                    !folderUri.toString().isEmpty()) {
-                    DocumentFile folder =
-                        DocumentFile.fromTreeUri(
-                            MainActivity.this, folderUri);
+        @JavascriptInterface
+        public void goToRoot() {
+            runOnUiThread(() -> {
+                currentFolder = rootFolder;
+                sendFiles();
+            });
+        }
 
-                    if (folder != null && folder.isDirectory()) {
-                        for (DocumentFile file : folder.listFiles()) {
-                            try {
-                                JSONObject item = new JSONObject();
-                                item.put("name", file.getName());
-                                item.put("directory",
-                                    file.isDirectory());
-                                item.put("uri", file.getUri().toString());
-                                item.put("mime", file.getType());
-                                result.put(item);
-                            } catch (Exception ignored) { }
-                        }
+        @JavascriptInterface
+        public void createFolder(String name) {
+            runOnUiThread(() -> {
+                if (currentFolder != null && validName(name)) {
+                    currentFolder.createDirectory(name);
+                    sendFiles();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void renameFile(String oldName, String newName) {
+            runOnUiThread(() -> {
+                if (currentFolder != null && validName(newName)) {
+                    DocumentFile file =
+                        currentFolder.findFile(oldName);
+                    if (file != null) {
+                        file.renameTo(newName);
+                        sendFiles();
                     }
                 }
+            });
+        }
 
-                webView.evaluateJavascript(
-                    "showFiles(" + result.toString() + ")", null);
+        @JavascriptInterface
+        public void deleteFile(String name) {
+            runOnUiThread(() -> {
+                if (currentFolder != null) {
+                    DocumentFile file = currentFolder.findFile(name);
+                    if (file != null) {
+                        file.delete();
+                        sendFiles();
+                    }
+                }
             });
         }
 
@@ -85,7 +123,7 @@ public class MainActivity extends Activity {
                     DocumentFile.fromSingleUri(
                         MainActivity.this, uri);
 
-                if (file != null && file.isFile()) {
+                if (file != null) {
                     Intent intent = new Intent(Intent.ACTION_VIEW);
                     intent.setDataAndType(uri,
                         file.getType() != null
@@ -97,10 +135,34 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 runOnUiThread(() ->
                     webView.evaluateJavascript(
-                        "alert('No compatible app found to open this file.')",
-                        null));
+                        "alert('Unable to open this file.')", null));
             }
         }
+    }
+
+    private boolean validName(String name) {
+        return name != null && !name.trim().isEmpty()
+            && !name.contains("/") && !name.contains("\\");
+    }
+
+    private void sendFiles() {
+        JSONArray result = new JSONArray();
+
+        if (currentFolder != null && currentFolder.isDirectory()) {
+            for (DocumentFile file : currentFolder.listFiles()) {
+                try {
+                    JSONObject item = new JSONObject();
+                    item.put("name", file.getName());
+                    item.put("directory", file.isDirectory());
+                    item.put("uri", file.getUri().toString());
+                    item.put("mime", file.getType());
+                    result.put(item);
+                } catch (Exception ignored) { }
+            }
+        }
+
+        webView.evaluateJavascript(
+            "showFiles(" + result.toString() + ")", null);
     }
 
     @Override
@@ -110,21 +172,24 @@ public class MainActivity extends Activity {
 
         if (requestCode == PICK_FOLDER &&
             resultCode == RESULT_OK && data != null) {
+            Uri uri = data.getData();
 
-            folderUri = data.getData();
-
-            if (folderUri != null) {
+            if (uri != null) {
                 getContentResolver().takePersistableUriPermission(
-                    folderUri,
+                    uri,
                     data.getFlags() &
                     (Intent.FLAG_GRANT_READ_URI_PERMISSION |
                      Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                 );
 
+                rootFolder = DocumentFile.fromTreeUri(this, uri);
+                currentFolder = rootFolder;
+
                 getPreferences(0).edit()
-                    .putString("folder_uri", folderUri.toString())
+                    .putString("folder_uri", uri.toString())
                     .apply();
 
+                sendFiles();
                 webView.evaluateJavascript(
                     "folderSelected()", null);
             }
@@ -133,8 +198,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
+        if (currentFolder != null && rootFolder != null &&
+            !currentFolder.getUri().equals(rootFolder.getUri())) {
+            currentFolder = rootFolder;
+            sendFiles();
         } else {
             super.onBackPressed();
         }
