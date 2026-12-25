@@ -1,0 +1,63 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#1457d9">
+    <title>Office Assistant</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <div class="brand">
+        <span class="logo">📁</span>
+        <span>Office Assistant</span>
+    </div>
+    <button id="themeButton" aria-label="Toggle theme">◐</button>
+</header>
+
+<main>
+    <section class="welcome">
+        <p class="muted">YOUR FILES, ONE PLACE</p>
+        <h1>Welcome back</h1>
+        <p>Manage, view and edit your files.</p>
+    </section>
+
+    <section class="storage card">
+        <h3>My storage</h3>
+        <p>Storage overview will appear here.</p>
+        <div class="progress"><span></span></div>
+        <small>Connect a folder to get started.</small>
+    </section>
+
+    <h2>Explore</h2>
+    <section class="tools">
+        <button data-page="Documents">📄<span>Documents</span></button>
+        <button data-page="Images">🖼️<span>Images</span></button>
+        <button data-page="Videos">▶️<span>Videos</span></button>
+        <button data-page="Audio">🎵<span>Audio</span></button>
+        <button data-page="Archives">🗜️<span>Archives</span></button>
+        <button data-page="AI Assistant">✦<span>AI Assistant</span></button>
+    </section>
+
+    <section class="card page-content">
+        <h2 id="pageTitle">Home</h2>
+        <p id="pageDescription">
+            Your file manager and office workspace.
+        </p>
+        <button class="primary" id="openFolder">Choose folder</button>
+    </section>
+</main>
+
+<nav>
+    <button data-page="Home" class="active">⌂<span>Home</span></button>
+    <button data-page="Files">▤<span>Files</span></button>
+    <button data-page="Tools">▦<span>Tools</span></button>
+    <button data-page="AI Assistant">✦<span>AI</span></button>
+    <button data-page="Settings">⚙<span>Settings</span></button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>
