@@ -115,29 +115,51 @@ public class MainActivity extends Activity {
             });
         }
 
-        @JavascriptInterface
-        public void openFile(String uriString) {
-            try {
-                Uri uri = Uri.parse(uriString);
-                DocumentFile file =
-                    DocumentFile.fromSingleUri(
-                        MainActivity.this, uri);
+        
+@JavascriptInterface
+public void openFile(String uriString) {
+    Uri uri = Uri.parse(uriString);
 
-                if (file != null) {
-                    Intent intent = new Intent(Intent.ACTION_VIEW);
-                    intent.setDataAndType(uri,
-                        file.getType() != null
-                            ? file.getType() : "*/*");
-                    intent.addFlags(
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    startActivity(intent);
-                }
-            } catch (Exception e) {
-                runOnUiThread(() ->
-                    webView.evaluateJavascript(
-                        "alert('Unable to open this file.')", null));
-            }
+    DocumentFile file = DocumentFile.fromSingleUri(
+        MainActivity.this, uri
+    );
+
+    if (file == null) return;
+
+    String mime = file.getType();
+    if (mime == null) mime = "*/*";
+
+    String name = file.getName() == null
+        ? "File" : file.getName();
+
+    final String finalMime = mime;
+
+    if (mime.startsWith("image/") ||
+        mime.startsWith("audio/") ||
+        mime.startsWith("video/")) {
+
+        String script = "showPreview(" +
+            org.json.JSONObject.quote(uri.toString()) + "," +
+            org.json.JSONObject.quote(finalMime) + "," +
+            org.json.JSONObject.quote(name) + ")";
+
+        webView.evaluateJavascript(script, null);
+
+    } else {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, mime);
+            intent.addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            );
+            startActivity(intent);
+        } catch (Exception e) {
+            webView.evaluateJavascript(
+                "alert('No compatible app found.')", null
+            );
         }
+    }
+}
     }
 
     private boolean validName(String name) {
