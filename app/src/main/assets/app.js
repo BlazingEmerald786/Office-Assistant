@@ -6,13 +6,13 @@ const descriptions = {
     "Home": "Your file manager and office workspace.",
     "Files": "Browse files and folders on your device.",
     "Tools": "Document, PDF and media tools.",
-    "Documents": "Find and manage your documents.",
-    "Images": "Browse your image collection.",
-    "Videos": "Browse your video collection.",
-    "Audio": "Browse your audio collection.",
-    "Archives": "Manage ZIP, RAR, 7Z and TAR archives.",
+    "Documents": "Your documents.",
+    "Images": "Your images.",
+    "Videos": "Your videos.",
+    "Audio": "Your audio files.",
+    "Archives": "ZIP, RAR, 7Z and TAR archives.",
     "AI Assistant": "Online and offline AI workspace.",
-    "Settings": "Customize your Office Assistant."
+    "Settings": "Customize Office Assistant."
 };
 
 function openPage(page) {
@@ -22,10 +22,11 @@ function openPage(page) {
 
     document.querySelectorAll("nav button").forEach(button => {
         button.classList.toggle(
-            "active",
-            button.dataset.page === page
+            "active", button.dataset.page === page
         );
     });
+
+    if (page === "Files") loadFiles();
 }
 
 document.querySelectorAll("[data-page]").forEach(button => {
@@ -39,9 +40,50 @@ document.getElementById("themeButton").addEventListener("click", () => {
 });
 
 document.getElementById("openFolder").addEventListener("click", () => {
-    if (window.Android && Android.chooseFolder) {
-        Android.chooseFolder();
-    } else {
-        alert("Folder access is available in the Android app.");
-    }
+    if (window.Android) Android.chooseFolder();
 });
+
+function folderSelected() {
+    loadFiles();
+    openPage("Files");
+}
+
+function loadFiles() {
+    if (window.Android) Android.listFiles();
+}
+
+function showFiles(files) {
+    const container = document.getElementById("fileList");
+    if (!container) return;
+
+    container.replaceChildren();
+
+    if (!files.length) {
+        container.textContent = "This folder is empty.";
+        return;
+    }
+
+    files.forEach(file => {
+        const item = document.createElement("button");
+        item.className = "file-item";
+
+        const icon = document.createElement("span");
+        icon.textContent = file.directory ? "📁" : "📄";
+
+        const name = document.createElement("span");
+        name.textContent = file.name || "Unnamed file";
+
+        item.append(icon, name);
+
+        item.addEventListener("click", () => {
+            if (file.directory) {
+                item.textContent =
+                    "Subfolder browsing will be added next.";
+            } else {
+                Android.openFile(file.uri);
+            }
+        });
+
+        container.appendChild(item);
+    });
+}
