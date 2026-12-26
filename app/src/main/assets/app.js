@@ -147,7 +147,7 @@ function showPreview(uri, mime, name) {
         return;
     }
 
-    media.src = uri;
+    media.src = "https://officeassistant.local/media";
     content.appendChild(media);
     preview.hidden = false;
     preview.scrollIntoView({ behavior: "smooth" });
