@@ -157,31 +157,48 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void openFileUri(String uriString) {
-        try {
-            Uri uri = Uri.parse(uriString);
+ 
+private void openFileUri(String uriString) {
+    try {
+        Uri uri = Uri.parse(uriString);
 
-            String mime = getContentResolver()
-                    .getType(uri);
+        String mime = getContentResolver().getType(uri);
 
-            if (mime == null) {
-                mime = "*/*";
-            }
+        if (mime == null) mime = "*/*";
 
+        String name = "File";
+
+        DocumentFile file =
+                DocumentFile.fromSingleUri(this, uri);
+
+        if (file != null && file.getName() != null) {
+            name = file.getName();
+        }
+
+        if (mime.startsWith("image/") ||
+            mime.startsWith("audio/") ||
+            mime.startsWith("video/")) {
+
+            String script = "showPreview(" +
+                    JSONObject.quote(uri.toString()) + "," +
+                    JSONObject.quote(mime) + "," +
+                    JSONObject.quote(name) + ")";
+
+            webView.evaluateJavascript(script, null);
+
+        } else {
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setDataAndType(uri, mime);
             intent.addFlags(
                     Intent.FLAG_GRANT_READ_URI_PERMISSION);
-
             startActivity(intent);
-
-        } catch (Exception e) {
-            webView.evaluateJavascript(
-                    "alert('Unable to open this file. " +
-                    "A compatible app may not be installed.')",
-                    null);
         }
+
+    } catch (Exception e) {
+        showMessage("Unable to open this file.");
     }
+}
+
 
     private boolean validName(String name) {
         return name != null
