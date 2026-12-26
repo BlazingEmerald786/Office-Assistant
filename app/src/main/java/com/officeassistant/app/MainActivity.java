@@ -30,7 +30,15 @@ public class MainActivity extends Activity {
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
         webView.addJavascriptInterface(new Bridge(), "Android");
-        webView.setWebViewClient(new WebViewClient());
+       webView.setWebViewClient(new WebViewClient() {
+    @Override
+    public android.webkit.WebResourceResponse shouldInterceptRequest(
+            WebView view,
+            android.webkit.WebResourceRequest request) {
+
+        return super.shouldInterceptRequest(view, request);
+    }
+});
         webView.setWebChromeClient(new WebChromeClient());
 
         setContentView(webView);
