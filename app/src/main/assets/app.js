@@ -43,6 +43,9 @@ document.getElementById("themeButton").addEventListener("click", () => {
 document.getElementById("openFolder").addEventListener("click", () => {
     Android.chooseFolder();
 });
+document.getElementById("openFile").addEventListener("click", () => {
+    Android.chooseFile();
+});
 
 function folderSelected() {
     openPage("Files");
