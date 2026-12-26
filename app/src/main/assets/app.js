@@ -119,3 +119,44 @@ function showFiles(files) {
         container.append(row);
     });
 }
+function showPreview(uri, mime, name) {
+    const preview = document.getElementById("mediaPreview");
+    const content = document.getElementById("previewContent");
+    const title = document.getElementById("previewTitle");
+
+    if (!preview || !content || !title) return;
+
+    title.textContent = name;
+    content.replaceChildren();
+
+    let media;
+
+    if (mime.startsWith("image/")) {
+        media = document.createElement("img");
+        media.style.maxWidth = "100%";
+        media.style.maxHeight = "60vh";
+    } else if (mime.startsWith("video/")) {
+        media = document.createElement("video");
+        media.controls = true;
+        media.style.maxWidth = "100%";
+    } else if (mime.startsWith("audio/")) {
+        media = document.createElement("audio");
+        media.controls = true;
+        media.style.width = "100%";
+    } else {
+        return;
+    }
+
+    media.src = uri;
+    content.appendChild(media);
+    preview.hidden = false;
+    preview.scrollIntoView({ behavior: "smooth" });
+}
+
+function closePreview() {
+    const preview = document.getElementById("mediaPreview");
+    const content = document.getElementById("previewContent");
+
+    content.replaceChildren();
+    preview.hidden = true;
+}
