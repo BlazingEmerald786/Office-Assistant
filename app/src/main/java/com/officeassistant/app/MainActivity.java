@@ -37,7 +37,31 @@ public class MainActivity extends Activity {
             WebView view,
             android.webkit.WebResourceRequest request) {
 
-        return super.shouldInterceptRequest(view, request);
+       Uri requestedUri = Uri.parse(request.getUrl().toString());
+
+if ("https".equals(requestedUri.getScheme())
+        && "officeassistant.local".equals(requestedUri.getHost())
+        && "/media".equals(requestedUri.getPath())
+        && previewUri != null) {
+
+    try {
+        String mime = getContentResolver().getType(previewUri);
+
+        if (mime == null) mime = "application/octet-stream";
+
+        java.io.InputStream stream =
+                getContentResolver().openInputStream(previewUri);
+
+        return new android.webkit.WebResourceResponse(
+                mime, null, stream);
+
+    } catch (Exception e) {
+        return new android.webkit.WebResourceResponse(
+                "text/plain", "UTF-8", null);
+    }
+}
+
+return super.shouldInterceptRequest(view, request);
     }
 });
         webView.setWebChromeClient(new WebChromeClient());
