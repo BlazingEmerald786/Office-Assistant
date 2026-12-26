@@ -21,6 +21,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private DocumentFile rootFolder;
     private DocumentFile currentFolder;
+    private Uri previewUri;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -186,7 +187,7 @@ private void openFileUri(String uriString) {
         if (mime.startsWith("image/") ||
             mime.startsWith("audio/") ||
             mime.startsWith("video/")) {
-
+            previewUri = uri;
             String script = "showPreview(" +
                     JSONObject.quote(uri.toString()) + "," +
                     JSONObject.quote(mime) + "," +
